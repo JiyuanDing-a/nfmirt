@@ -4,7 +4,7 @@ A Python package implementing the NFMIRT (Neural Network-based Multidimensional 
 
 ## Overview
 
-NFMIRT uses a G-DINA style neural network with non-negative weight constraints to jointly estimate student latent ability parameters (theta) and item difficulty parameters (d) from binary response data. The model is designed for high-dimensional settings where traditional estimation methods (EM, QMCEM) become computationally intractable.
+NFMIRT uses a neural network with non-negative weight constraints to jointly estimate student latent ability parameters (theta) and item difficulty parameters (d) from binary response data. The model is designed for high-dimensional settings where traditional estimation methods (EM, QMCEM) become computationally intractable.
 
 ### Key Features
 
