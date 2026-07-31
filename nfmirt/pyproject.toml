@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "nfmirt"
+version = "1.0.0"
+description = "Neural Network-based Multidimensional Item Response Theory (NFMIRT) for cognitive diagnosis"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [
+    {name = "NFMIRT Developers"}
+]
+keywords = ["IRT", "MIRT", "cognitive-diagnosis", "psychometrics", "neural-network", "deep-learning"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Education",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+requires-python = ">=3.8"
+dependencies = [
+    "torch>=1.10",
+    "numpy>=1.20",
+    "pandas>=1.3",
+    "scikit-learn>=1.0",
+    "tqdm>=4.60",
+    "EduCDM>=0.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0", "pytest-cov"]
+
+[project.urls]
+Homepage = "https://github.com/anonymized/nfmirt"
+Repository = "https://github.com/anonymized/nfmirt"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["nfmirt*"]
