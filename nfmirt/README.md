@@ -1,6 +1,6 @@
-# NFMIRT: Neural Network-based Multidimensional Item Response Theory
+# NFMIRT: neural network-based flexible multidimensional item response theory
 
-A Python package implementing the NFMIRT (Neural Network-based Multidimensional Item Response Theory) model for cognitive diagnosis in educational and psychological measurement.
+A Python package implementing the NFMIRT (neural network-based flexible multidimensional item response theory) model for cognitive diagnosis in educational and psychological measurement.
 
 ## Overview
 
