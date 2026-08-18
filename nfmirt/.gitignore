@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+dist/
+model/
+result/
+output/
+outputs/
+.venv/
+.Rhistory
+.RData
+tests/_test_model/
+tests/_test_result/

@@ -1,11 +1,11 @@
 [build-system]
 requires = ["setuptools>=61.0", "wheel"]
-build-backend = "setuptools.backends._legacy:_Backend"
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "nfmirt"
-version = "1.0.0"
-description = "Neural Network-based Multidimensional Item Response Theory (NFMIRT) for cognitive diagnosis"
+version = "1.2.0"
+description = "Monotonic neural-network estimation for multidimensional item response theory"
 readme = "README.md"
 license = {text = "MIT"}
 authors = [
@@ -30,17 +30,34 @@ dependencies = [
     "numpy>=1.20",
     "pandas>=1.3",
     "scikit-learn>=1.0",
+    "scipy>=1.7",
     "tqdm>=4.60",
     "EduCDM>=0.1",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7.0", "pytest-cov"]
+dev = ["pytest>=7.0", "pytest-cov", "ruff>=0.4"]
 
 [project.urls]
-Homepage = "https://github.com/anonymized/nfmirt"
-Repository = "https://github.com/anonymized/nfmirt"
+Homepage = "https://github.com/JiyuanDing-a/nfmirt"
+Repository = "https://github.com/JiyuanDing-a/nfmirt"
+
+[project.scripts]
+nfmirt = "nfmirt.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["nfmirt*"]
+
+[tool.setuptools.package-data]
+"nfmirt.estimation" = ["*.R"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py38"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

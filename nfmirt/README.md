@@ -1,156 +1,223 @@
-# NFMIRT: neural network-based flexible multidimensional item response theory
+# NFMIRT: Neural-Function Multidimensional Item Response Theory
 
-A Python package implementing the NFMIRT (neural network-based flexible multidimensional item response theory) model for cognitive diagnosis in educational and psychological measurement.
+NFMIRT is a research implementation accompanying *Multidimensional Item
+Response Theory Modeling Based on Neural Network Structure*. The package fits
+the proposed monotonic neural response model and provides one command-line and
+Python interface for the five estimators used in the manuscript:
 
-## Overview
+- EM
+- QMCEM
+- JML
+- VAE-MIRT
+- NFMIRT
 
-NFMIRT uses a neural network with non-negative weight constraints to jointly estimate student latent ability parameters (theta) and item difficulty parameters (d) from binary response data. The model is designed for high-dimensional settings where traditional estimation methods (EM, QMCEM) become computationally intractable.
+The reorganization in version 1.2 separates estimator orchestration, data
+validation, and reporting from the original algorithms. The mathematical
+operations, optimization rules, and default hyperparameters of the estimator
+implementations have not been changed.
 
-### Key Features
+## Model scope
 
-- **Two model variants**: `NIRT` (basic) and `NFMIRT` (regularized with AdamW, L2 embedding penalty, theta mean constraint, and adaptive learning rate)
-- **PosLinear layers**: Linear layers with non-negative weight constraints for monotonic item characteristic curves
-- **Q-matrix support**: Built-in generators for Ind, Mix, and Bet designs across dimension counts K = 3 to 15
-- **Data simulation**: Reproduce all simulation studies from the paper
-- **R interface**: Supplementary R wrapper via `reticulate`
+The NFMIRT implementation uses a fixed Q-matrix, bounded person and item
+embeddings, and non-negative effective weights in its monotonic neural response
+function. `get_exer()` returns the effective item difficulty after the item-side
+mapping; `get_item_embedding()` returns the bounded pre-mapping item embedding.
+
+The current source code uses `tanh(x) * 4` for both bounded embeddings. This
+scale is preserved to avoid changing the algorithm. Researchers should report
+this implementation setting explicitly when comparing estimates across scales.
+
+## Project structure
+
+```text
+nfmirt/
+|-- nfmirt/
+|   |-- base.py                 # Shared neural training and evaluation
+|   |-- data.py                 # Data validation, simulation, and Q matrices
+|   |-- layers.py               # Non-negative linear layer
+|   |-- network.py              # Original neural response function
+|   |-- nirt.py                 # Basic neural estimator
+|   |-- nfmirt.py               # Regularized NFMIRT estimator
+|   |-- cli.py                  # Unified command-line interface
+|   `-- estimation/
+|       |-- registry.py         # Estimator names and metadata
+|       |-- runner.py           # Unified Python entry point
+|       |-- nfmirt_backend.py   # Adapter for the existing NFMIRT algorithm
+|       |-- r_backend.py        # Adapter for R estimators
+|       |-- r_estimators.R      # EM, QMCEM, JML, and VAE-MIRT algorithms
+|       `-- r_run_estimator.R   # R command-line backend
+|-- examples/                   # Manuscript-oriented examples
+|-- tests/
+|-- METHODS.md                  # Method and output definitions
+`-- pyproject.toml
+```
+
+The manuscript-oriented example names are:
+
+- `study_1_response_functions.py`
+- `study_2_compensation_mixture.py`
+- `study_3_high_dimensional.py`
+- `ecpe_analysis.py`
+- `run_all_estimators.py`
 
 ## Installation
 
-```bash
-pip install git+https://github.com/anonymized/nfmirt.git
-```
-
-### Dependencies
-
-- Python >= 3.8
-- PyTorch >= 1.10
-- NumPy, Pandas, scikit-learn, tqdm
-- EduCDM (for base CDM class)
-
-## Quick Start
-
-```python
-import torch
-from nfmirt import NFMIRT
-from nfmirt.data import simulate_data, transform
-
-# Simulate data with 1000 students, 50 items, 5 dimensions
-data = simulate_data(
-    n_students=1000, n_items=50, n_dims=5,
-    design="Mix", cor=0.0, random_type="non", seed=42,
-)
-
-# Build item-to-knowledge mapping
-item2knowledge = {}
-for _, row in data['Q'].iterrows():
-    item2knowledge[row['item_id']] = list(eval(row['knowledge_code']))
-
-# Create DataLoaders
-train_loader = transform(
-    data['train']['user_id'].values,
-    data['train']['item_id'].values,
-    item2knowledge,
-    data['train']['score'].values,
-    batch_size=32, knowledge_n=5,
-)
-
-# Train NFMIRT model
-model = NFMIRT(knowledge_n=5, exer_n=50, student_n=1000)
-best_epoch = model.train(
-    train_loader, train_loader,
-    user_n=1000, k=5, epoch=100, device="cpu", patience=5,
-)
-
-# Extract estimates
-theta = model.get_alpha(1000)       # student abilities
-difficulty = model.get_exer(50)     # item difficulties
-layer_params = model.get_nn_layer_params()  # NN parameters
-```
-
-## Package Structure
-
-```
-nfmirt/
-├── nfmirt/               # Core package
-│   ├── __init__.py       # Exports: NIRT, NFMIRT, PosLinear, etc.
-│   ├── layers.py         # PosLinear layer
-│   ├── network.py        # Net (G-DINA network)
-│   ├── nirt.py           # NIRT (basic model)
-│   ├── nfmirt.py         # NFMIRT (regularized model)
-│   ├── data.py           # Data loading, transform, simulation
-│   └── utils.py          # Model save/load helpers
-├── examples/             # Worked examples
-│   ├── config.py         # Experiment parameter grids
-│   ├── study1_low_dim.py
-│   ├── study2_mid_dim.py
-│   ├── study3_high_dim.py
-│   └── study4_empirical.py
-├── supplementary/
-│   └── nfmirt.R          # R reticulate wrapper
-├── tests/
-│   └── test_nfmirt.py
-├── pyproject.toml
-└── README.md
-```
-
-## API Reference
-
-### `NFMIRT(knowledge_n, exer_n, student_n)`
-
-Regularized MIRT model with AdamW, L2 embedding penalty, theta mean constraint, and ReduceLROnPlateau scheduler.
-
-| Method | Description |
-|--------|-------------|
-| `train(train_data, val_data, **kwargs)` | Train the model; returns best epoch number |
-| `eval(test_data, **kwargs)` | Evaluate and save metrics (BIAS, MAE, RMSE, ACC, AUC) |
-| `get_alpha(user_n)` | Get estimated student ability vectors |
-| `get_exer(exer_n)` | Get estimated item difficulty parameters |
-| `get_nn_layer_params()` | Extract trained PosLinear weights/biases |
-| `load(filepath)` | Load saved model checkpoint |
-
-### `NIRT(knowledge_n, exer_n, student_n)`
-
-Basic MIRT model with plain Adam optimizer and no additional regularization. Same API as `NFMIRT`.
-
-### `simulate_data(n_students, n_items, n_dims, design, cor, skew, random_type, seed)`
-
-Generate simulated MIRT response data with ground-truth parameters.
-
-### `transform(user, item, item2knowledge, score, batch_size, knowledge_n)`
-
-Build a PyTorch DataLoader from tabular user-item-score data.
-
-## Reproducing Simulation Studies
+Python 3.8 or later is required.
 
 ```bash
-# Study 1: Low-dimensional (N=500/1000, K=3/5)
-python examples/study1_low_dim.py
-
-# Study 2: Compensatory/non-compensatory mixing
-python examples/study2_mid_dim.py
-
-# Study 3: High-dimensional (K=15)
-python examples/study3_high_dim.py
-
-# Empirical study (ECPE data)
-python examples/study4_empirical.py --data_dir data/ECPE_data
+pip install -e .
 ```
 
-## R Interface
+The Python dependencies are declared in `pyproject.toml`. EM, QMCEM, JML, and
+VAE-MIRT are executed by R. Install R and the packages needed by the methods
+that you plan to use:
 
 ```r
-library(reticulate)
-source("supplementary/nfmirt.R")
-
-result <- nfmirt_train(train_df, Q_df, n_students=1000, n_items=50, n_dims=5)
-theta  <- nfmirt_get_theta(result$model, n_students=1000)
-d_est  <- nfmirt_get_difficulty(result$model, n_items=50)
+install.packages(c("mirt", "MASS", "keras"))
+# Install ML2Pvae from its official distribution source.
 ```
 
-## Citation
+Set `R_SCRIPT` only when `Rscript` is not available on `PATH`. The value may be
+an environment-specific executable path; no machine-specific path is stored in
+the repository.
 
-If you use this package in your research, please cite the corresponding paper.
+## Input format
 
-## License
+The unified interface accepts two numeric CSV matrices with a header row:
 
-MIT
+- response matrix: `N x J`, with binary values 0 and 1;
+- Q-matrix: `J x K`, with binary item-by-dimension indicators.
+
+Every row of the Q-matrix must measure at least one dimension. Missing responses
+may be represented by empty cells for EM, QMCEM, JML, and NFMIRT. The preserved
+VAE-MIRT workflow requires a complete response matrix.
+
+Example relative layout:
+
+```text
+project-root/
+|-- data/
+|   |-- responses.csv
+|   `-- q_matrix.csv
+`-- outputs/
+```
+
+## Unified command-line interface
+
+List available methods:
+
+```bash
+python -m nfmirt list-methods
+```
+
+Fit one method:
+
+```bash
+python -m nfmirt fit \
+  --method NFMIRT \
+  --responses data/responses.csv \
+  --q-matrix data/q_matrix.csv \
+  --output-dir outputs/nfmirt \
+  --seed 42
+```
+
+The same command supports `EM`, `QMCEM`, `JML`, and `VAE-MIRT`. For example:
+
+```bash
+python -m nfmirt fit \
+  --method QMCEM \
+  --responses data/responses.csv \
+  --q-matrix data/q_matrix.csv \
+  --output-dir outputs/qmcem \
+  --seed 42
+```
+
+Run all five methods with the same input matrices:
+
+```bash
+python examples/run_all_estimators.py \
+  --responses data/responses.csv \
+  --q-matrix data/q_matrix.csv \
+  --output-dir outputs/all_methods \
+  --seed 42
+```
+
+All example and library paths are relative to the working directory or resolved
+from the installed package. The repository contains no hard-coded drive or user
+directory.
+
+## Unified Python interface
+
+```python
+from pathlib import Path
+from nfmirt import run_estimator
+
+summary = run_estimator(
+    method="NFMIRT",
+    response_matrix=Path("data/responses.csv"),
+    q_matrix=Path("data/q_matrix.csv"),
+    output_dir=Path("outputs/nfmirt"),
+    seed=42,
+)
+```
+
+Each estimator writes a standardized output set:
+
+```text
+person_parameters.csv
+item_parameters.csv
+backend_summary.json
+run_metadata.json
+```
+
+NFMIRT additionally writes the pre-mapping item embeddings and effective neural
+weights. See `METHODS.md` for parameter orientation and interpretation. The
+unified interface does not automatically align signs, means, or standard
+deviations across replications; any identification or linking transformation
+must be declared in the analysis protocol.
+
+## Manuscript-oriented simulations
+
+The reorganized example names correspond to the manuscript studies:
+
+```bash
+python examples/study_1_response_functions.py
+python examples/study_2_compensation_mixture.py
+python examples/study_3_high_dimensional.py
+```
+
+The original study implementations remain the source of all simulation and
+estimation computations. The new files are naming and entry-point wrappers, not
+alternative algorithms.
+
+## Main NFMIRT API
+
+| Method | Description |
+|---|---|
+| `train(train_data, val_data, **kwargs)` | Fit and restore the best validation state |
+| `evaluate(test_data, **kwargs)` | Return metrics and save predictions and metrics |
+| `get_alpha()` | Return bounded person ability vectors |
+| `get_exer()` | Return effective item difficulties |
+| `get_item_embedding()` | Return bounded pre-mapping item embeddings |
+| `get_possible()` | Return probabilities from the fitted response function |
+| `get_nn_layer_params()` | Return effective non-negative weights and biases |
+| `load(filepath, device="cpu")` | Load a state-dict checkpoint |
+
+## Reproducibility notes
+
+- Record the package version, random seed, Q-matrix, estimator options, and
+  software versions for every analysis.
+- Compare parameters only after confirming that estimator orientation and scale
+  are compatible.
+- Predictive evaluation should use held-out responses or another explicitly
+  defined validation design.
+- NFMIRT returns point estimates. Standard errors require a separate procedure,
+  such as bootstrap refitting, and are not produced by this interface.
+- The package does not claim distribution-free recovery under arbitrary latent
+  distributions.
+
+## Citation and license
+
+If you use this package, cite the accompanying NFMIRT manuscript and report the
+software version and analysis configuration. The code is licensed under the MIT
+License.

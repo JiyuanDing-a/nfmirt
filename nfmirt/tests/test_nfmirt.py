@@ -1,16 +1,23 @@
 """Unit tests for the NFMIRT package."""
 
-import os
-import sys
 import unittest
-import numpy as np
-import torch
-import pandas as pd
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+import numpy as np
+import pandas as pd
+import torch
 
 from nfmirt import PosLinear, Net, NIRT, NFMIRT
-from nfmirt.data import QMatrixGenerator, simulate_data, transform
+from nfmirt.data import (
+    QMatrixGenerator,
+    build_data_loaders,
+    item_mapping_from_frame,
+    parse_knowledge_codes,
+    simulate_data,
+    split_response_data,
+    transform,
+)
 
 
 class TestPosLinear(unittest.TestCase):
@@ -24,10 +31,13 @@ class TestPosLinear(unittest.TestCase):
 
     def test_weights_nonnegative(self):
         layer = PosLinear(3, 2)
-        layer.weight.data = torch.tensor([[-1.0, 0.5, 2.0], [0.3, -0.7, 1.0]])
+        with torch.no_grad():
+            layer.weight.copy_(
+                torch.tensor([[-1.0, 0.5, 2.0], [0.3, -0.7, 1.0]])
+            )
         x = torch.ones(1, 3)
-        out = layer(x)
-        effective_w = 2 * torch.relu(-layer.weight) + layer.weight
+        layer(x)
+        effective_w = layer.effective_weight()
         self.assertTrue((effective_w >= 0).all())
 
 
@@ -49,6 +59,15 @@ class TestQMatrixGenerator(unittest.TestCase):
         gen = QMatrixGenerator(30, 3, "Bet")
         Q = gen.generate()
         self.assertEqual(Q.shape, (30, 3))
+
+    def test_independent_supports_arbitrary_item_count(self):
+        Q = QMatrixGenerator(20, 3, "Ind").generate()
+        self.assertTrue((Q.sum(axis=0) > 0).all())
+        self.assertTrue((Q.sum(axis=1) == 1).all())
+
+    def test_unsupported_fixed_design_raises(self):
+        with self.assertRaises(ValueError):
+            QMatrixGenerator(20, 3, "Mix").generate()
 
     def test_to_dataframe(self):
         gen = QMatrixGenerator(30, 3, "Ind")
@@ -92,6 +111,11 @@ class TestSimulateData(unittest.TestCase):
             )
             self.assertIn('params', data)
 
+    def test_skew_parameter_changes_ability_marginals(self):
+        normal_data = simulate_data(100, 20, 3, design="Ind", skew=0, seed=42)
+        skewed_data = simulate_data(100, 20, 3, design="Ind", skew=3, seed=42)
+        self.assertFalse(np.allclose(normal_data["theta"], skewed_data["theta"]))
+
 
 class TestTransform(unittest.TestCase):
     """Tests for the transform / DataLoader builder."""
@@ -105,9 +129,42 @@ class TestTransform(unittest.TestCase):
         batches = list(loader)
         self.assertTrue(len(batches) >= 1)
 
+    def test_invalid_knowledge_code_raises(self):
+        with self.assertRaises(ValueError):
+            parse_knowledge_codes("[0, 2]", knowledge_n=2)
+
+    def test_loader_builder_rejects_duplicate_pairs(self):
+        responses = pd.DataFrame(
+            {
+                "user_id": [1, 1, 1],
+                "item_id": [1, 1, 2],
+                "score": [0, 1, 1],
+            }
+        )
+        q_frame = pd.DataFrame(
+            {"item_id": [1, 2], "knowledge_code": ["[1]", "[2]"]}
+        )
+        with self.assertRaises(ValueError):
+            build_data_loaders(responses, q_frame, 2)
+
+    def test_split_retains_students_and_items(self):
+        responses = pd.DataFrame(
+            {
+                "user_id": np.repeat([1, 2, 3], 3),
+                "item_id": np.tile([1, 2, 3], 3),
+                "score": [0, 1, 0, 1, 0, 1, 0, 1, 1],
+            }
+        )
+        train, validation = split_response_data(
+            responses, validation_fraction=0.33, seed=42
+        )
+        self.assertEqual(set(train["user_id"]), {1, 2, 3})
+        self.assertEqual(set(train["item_id"]), {1, 2, 3})
+        self.assertGreater(len(validation), 0)
+
 
 class TestNet(unittest.TestCase):
-    """Tests for the Net (G-DINA) module."""
+    """Tests for the monotonic neural response module."""
 
     def setUp(self):
         self.net = Net(knowledge_n=3, exer_n=30, student_n=100)
@@ -126,6 +183,26 @@ class TestNet(unittest.TestCase):
         out = self.net(user_id, exer_id, kn_emb)
         self.assertTrue((out >= 0).all() and (out <= 1).all())
 
+    def test_probability_api_matches_forward(self):
+        user_id = torch.tensor([0, 1])
+        item_id = torch.tensor([0, 1])
+        q = torch.tensor([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
+        self.assertTrue(
+            torch.allclose(
+                self.net(user_id, item_id, q),
+                self.net.get_P(user_id, item_id, q),
+            )
+        )
+
+    def test_reported_difficulty_is_effective_difficulty(self):
+        item_id = torch.tensor([0, 1])
+        self.assertTrue(
+            torch.allclose(
+                self.net.get_exer_status(item_id),
+                self.net.effective_difficulty(item_id),
+            )
+        )
+
 
 class TestNIRT(unittest.TestCase):
     """Tests for the NIRT (basic) model."""
@@ -135,18 +212,10 @@ class TestNIRT(unittest.TestCase):
             n_students=100, n_items=20, n_dims=3,
             design="Ind", cor=0.0, random_type="non", seed=42,
         )
-        self.data = data
+        self.item2knowledge = item_mapping_from_frame(data['Q'], 3)
 
-        self.item2knowledge = {}
-        for _, row in data['Q'].iterrows():
-            self.item2knowledge[row['item_id']] = list(eval(row['knowledge_code']))
-
-        self.loader = transform(
-            data['train']['user_id'].values,
-            data['train']['item_id'].values,
-            self.item2knowledge,
-            data['train']['score'].values,
-            batch_size=32, knowledge_n=3,
+        self.loader, self.validation_loader = build_data_loaders(
+            data["train"], data["Q"], 3, batch_size=32, seed=42
         )
         self.nirt = NIRT(knowledge_n=3, exer_n=20, student_n=100)
 
@@ -154,14 +223,21 @@ class TestNIRT(unittest.TestCase):
         self.assertIsNotNone(self.nirt.nirt_net)
 
     def test_train(self):
-        best_epoch = self.nirt.train(
-            self.loader, self.loader, user_n=100, k=3,
-            epoch=2, device="cpu", patience=5,
-            model_dir="tests/_test_model",
-            result_dir="tests/_test_result",
-            verbose=False,
-        )
-        self.assertGreater(best_epoch, 0)
+        with TemporaryDirectory() as temp_dir:
+            best_epoch = self.nirt.train(
+                self.loader,
+                self.validation_loader,
+                user_n=100,
+                k=3,
+                epoch=2,
+                device="cpu",
+                patience=5,
+                model_dir=Path(temp_dir) / "model",
+                result_dir=Path(temp_dir) / "result",
+                verbose=False,
+            )
+            self.assertGreater(best_epoch, 0)
+            self.assertTrue(self.nirt.checkpoint_path_.is_file())
 
     def test_get_alpha_shape(self):
         alpha = self.nirt.get_alpha(100)
@@ -172,6 +248,9 @@ class TestNIRT(unittest.TestCase):
     def test_get_exer_shape(self):
         d = self.nirt.get_exer(20)
         self.assertEqual(len(d), 20)
+
+    def test_model_namespaces_are_distinct(self):
+        self.assertNotEqual(NIRT.model_name, NFMIRT.model_name)
 
     def test_get_nn_layer_params(self):
         params = self.nirt.get_nn_layer_params()
@@ -192,30 +271,29 @@ class TestNFMIRT(unittest.TestCase):
             n_students=50, n_items=15, n_dims=3,
             design="Ind", cor=0.0, random_type="non", seed=42,
         )
-        self.data = data
+        self.item2knowledge = item_mapping_from_frame(data['Q'], 3)
 
-        self.item2knowledge = {}
-        for _, row in data['Q'].iterrows():
-            self.item2knowledge[row['item_id']] = list(eval(row['knowledge_code']))
-
-        self.loader = transform(
-            data['train']['user_id'].values,
-            data['train']['item_id'].values,
-            self.item2knowledge,
-            data['train']['score'].values,
-            batch_size=32, knowledge_n=3,
+        self.loader, self.validation_loader = build_data_loaders(
+            data["train"], data["Q"], 3, batch_size=32, seed=42
         )
         self.nfmirt = NFMIRT(knowledge_n=3, exer_n=15, student_n=50)
 
     def test_train(self):
-        best_epoch = self.nfmirt.train(
-            self.loader, self.loader, user_n=50, k=3,
-            epoch=2, device="cpu", patience=5,
-            model_dir="tests/_test_model",
-            result_dir="tests/_test_result",
-            verbose=False,
-        )
-        self.assertGreater(best_epoch, 0)
+        with TemporaryDirectory() as temp_dir:
+            best_epoch = self.nfmirt.train(
+                self.loader,
+                self.validation_loader,
+                user_n=50,
+                k=3,
+                epoch=2,
+                device="cpu",
+                patience=5,
+                model_dir=Path(temp_dir) / "model",
+                result_dir=Path(temp_dir) / "result",
+                verbose=False,
+            )
+            self.assertGreater(best_epoch, 0)
+            self.assertTrue(self.nfmirt.checkpoint_path_.is_file())
 
     def test_get_alpha(self):
         alpha = self.nfmirt.get_alpha(50)
