@@ -1,0 +1,72 @@
+{
+  "version": "1.2.0",
+  "simulation": {
+    "replications": 50,
+    "rng_version": "4.4.0",
+    "condition_states": "config/condition_states.json"
+  },
+  "study1": {
+    "sample_sizes": [
+      500,
+      1000
+    ],
+    "correlations": [
+      0,
+      0.5
+    ],
+    "dimensions": [
+      3,
+      5
+    ],
+    "items_per_dimension": 10,
+    "settings": [
+      "non",
+      "r_theta",
+      "r_P",
+      "r_all"
+    ],
+    "replications": 50
+  },
+  "study2": {
+    "sample_size": 1000,
+    "items": 50,
+    "dimensions": 5,
+    "correlation": 0,
+    "settings": [
+      0.3,
+      0.5,
+      0.7
+    ],
+    "replications": 50
+  },
+  "ecpe": {
+    "sample_size": 2922,
+    "items": 28,
+    "dimensions": 3,
+    "seed": 1
+  },
+  "cross_validation": {
+    "folds": 5,
+    "split_seed": 20260813,
+    "network_seed_base": 20260815,
+    "ensemble_seed_offsets": [
+      0,
+      1000,
+      2000
+    ],
+    "inner_validation_fraction": 0.1
+  },
+  "training": {
+    "batch_size": 32,
+    "max_epochs": 100,
+    "patience": 5,
+    "epsilon": 0.001,
+    "weight_decay": 0.001,
+    "embedding_l2": 0.0005,
+    "theta_mean_penalty": 0.005,
+    "scheduler_factor": 0.5,
+    "scheduler_patience": 10,
+    "scheduler_min_lr": 1e-7,
+    "threads": 1
+  }
+}

@@ -1,0 +1,14 @@
+package,version,workflow
+jsonlite,1.8.8,all_R_workflows
+digest,0.6.36,simulation_input_checksums
+sn,2.1.1,data_generation
+mnormt,2.1.1,data_generation
+mirt,1.41,EM_and_QMCEM_refits
+MASS,7.3-60.2,JML_refits
+ML2Pvae,1.0.0.1,VAE_refits
+keras,2.16.1,VAE_refits
+tensorflow,2.20.0,VAE_refits
+reticulate,1.46.0,VAE_refits
+tfprobability,0.15.2,VAE_refits
+ggplot2,4.0.3,figures
+GDINA,2.9.3,ECPE_empirical_comparison

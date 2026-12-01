@@ -1,0 +1,5 @@
+# Python 3.10 backend for R ML2Pvae 1.0.0.1.
+numpy==1.26.0
+tensorflow==2.14.0
+keras==2.14.0
+tensorflow-probability==0.22.1

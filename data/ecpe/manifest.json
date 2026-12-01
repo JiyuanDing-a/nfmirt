@@ -1,0 +1,31 @@
+{
+  "dataset": "ECPE",
+  "n": 2922,
+  "j": 28,
+  "k": 3,
+  "case_id": "ECPE/1",
+  "condition": "ECPE",
+  "study": "ecpe",
+  "replicate": 1,
+  "seed": 1,
+  "learning_rate": 0.005,
+  "directory": ".",
+  "files": {
+    "y.csv": {
+      "sha256": "94981001bcdd9bae88b2e48050b8b4dcf9eeb86df05d09a7fc4f002edbf1629d",
+      "bytes": 166826
+    },
+    "Qmatrix.csv": {
+      "sha256": "191437b4666235a7b7b153cb6bfdfdb428c4cb1b1509f7780ae0427c2aa9a647",
+      "bytes": 212
+    },
+    "Q.csv": {
+      "sha256": "67984c2add56e5e85eab46146a4444988015a172df607d89e4721495ed3025df",
+      "bytes": 373
+    },
+    "train.csv": {
+      "sha256": "764fc9cfc4a28a0ba8ff35e697855e77670446a641e9b7cda5add7c2fa2f30be",
+      "bytes": 842711
+    }
+  }
+}

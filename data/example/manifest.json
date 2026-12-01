@@ -1,0 +1,329 @@
+{
+  "operation": "simulation_example_inputs",
+  "purpose": "Binary response and Q-matrix inputs for running the example scripts.",
+  "condition": "NFMIRT500_0_3Mix_non",
+  "example_replications": 10,
+  "formal_replications_per_condition": 50,
+  "cases": [
+    {
+      "condition": "NFMIRT500_0_3Mix_non",
+      "study": "study1",
+      "n": 500,
+      "j": 30,
+      "k": 3,
+      "correlation": 0,
+      "setting": "non",
+      "learning_rate": 0.0005,
+      "replicate": 1,
+      "seed": 1,
+      "directory": "NFMIRT500_0_3Mix_non/1",
+      "case_id": "NFMIRT500_0_3Mix_non/1",
+      "files": {
+        "y.csv": {
+          "sha256": "b77193b591ad1ed2c0ac1129bfc6b6ccbd8c3e8198dccf6a641cba57ac0a679b",
+          "bytes": 30762
+        },
+        "Q.csv": {
+          "sha256": "f3bc5ec9a33e64ecc13a50084fb25e7abf8a6ccceb843179234b08cb6d839ddb",
+          "bytes": 415
+        },
+        "train.csv": {
+          "sha256": "62b65ba5349336b04b1a40bb69e6c90ef3e65abb804733bd5731a8014bf1f230",
+          "bytes": 142289
+        },
+        "Qmatrix.csv": {
+          "sha256": "bd9b47cc478b5735e6e4fdaf9100d21aecb9b569e5e33cc4642e7c660ec187dd",
+          "bytes": 226
+        }
+      }
+    },
+    {
+      "condition": "NFMIRT500_0_3Mix_non",
+      "study": "study1",
+      "n": 500,
+      "j": 30,
+      "k": 3,
+      "correlation": 0,
+      "setting": "non",
+      "learning_rate": 0.0005,
+      "replicate": 2,
+      "seed": 2,
+      "directory": "NFMIRT500_0_3Mix_non/2",
+      "case_id": "NFMIRT500_0_3Mix_non/2",
+      "files": {
+        "y.csv": {
+          "sha256": "54dcea89364ef2a2bc9e7334da7cc3538eafa3ecd0cfdb9922ccf5019e23e1e4",
+          "bytes": 30762
+        },
+        "Q.csv": {
+          "sha256": "f3bc5ec9a33e64ecc13a50084fb25e7abf8a6ccceb843179234b08cb6d839ddb",
+          "bytes": 415
+        },
+        "train.csv": {
+          "sha256": "07f9da7aabcb589abe6da8510198d88f4443923137e9f67fbd7c011adade8399",
+          "bytes": 142289
+        },
+        "Qmatrix.csv": {
+          "sha256": "bd9b47cc478b5735e6e4fdaf9100d21aecb9b569e5e33cc4642e7c660ec187dd",
+          "bytes": 226
+        }
+      }
+    },
+    {
+      "condition": "NFMIRT500_0_3Mix_non",
+      "study": "study1",
+      "n": 500,
+      "j": 30,
+      "k": 3,
+      "correlation": 0,
+      "setting": "non",
+      "learning_rate": 0.0005,
+      "replicate": 3,
+      "seed": 3,
+      "directory": "NFMIRT500_0_3Mix_non/3",
+      "case_id": "NFMIRT500_0_3Mix_non/3",
+      "files": {
+        "y.csv": {
+          "sha256": "0d328a2c8f51d6749ad4fe4f9121555ad963a25a5d337b452f27ec6871bd2e7d",
+          "bytes": 30762
+        },
+        "Q.csv": {
+          "sha256": "f3bc5ec9a33e64ecc13a50084fb25e7abf8a6ccceb843179234b08cb6d839ddb",
+          "bytes": 415
+        },
+        "train.csv": {
+          "sha256": "ef8677d8ef14dcc66a85906d0ad4f69652f5451cd6eaa46b17a8352ecd7cc969",
+          "bytes": 142289
+        },
+        "Qmatrix.csv": {
+          "sha256": "bd9b47cc478b5735e6e4fdaf9100d21aecb9b569e5e33cc4642e7c660ec187dd",
+          "bytes": 226
+        }
+      }
+    },
+    {
+      "condition": "NFMIRT500_0_3Mix_non",
+      "study": "study1",
+      "n": 500,
+      "j": 30,
+      "k": 3,
+      "correlation": 0,
+      "setting": "non",
+      "learning_rate": 0.0005,
+      "replicate": 4,
+      "seed": 4,
+      "directory": "NFMIRT500_0_3Mix_non/4",
+      "case_id": "NFMIRT500_0_3Mix_non/4",
+      "files": {
+        "y.csv": {
+          "sha256": "55477e425dd63d04b235081717fd4eb6b11e60d102cd87e4e97871f05d434c37",
+          "bytes": 30762
+        },
+        "Q.csv": {
+          "sha256": "f3bc5ec9a33e64ecc13a50084fb25e7abf8a6ccceb843179234b08cb6d839ddb",
+          "bytes": 415
+        },
+        "train.csv": {
+          "sha256": "4a262bb7bb37c6b5e724e74d98cb6cd8a17de01449b6a620a5895df49abe536e",
+          "bytes": 142289
+        },
+        "Qmatrix.csv": {
+          "sha256": "bd9b47cc478b5735e6e4fdaf9100d21aecb9b569e5e33cc4642e7c660ec187dd",
+          "bytes": 226
+        }
+      }
+    },
+    {
+      "condition": "NFMIRT500_0_3Mix_non",
+      "study": "study1",
+      "n": 500,
+      "j": 30,
+      "k": 3,
+      "correlation": 0,
+      "setting": "non",
+      "learning_rate": 0.0005,
+      "replicate": 5,
+      "seed": 5,
+      "directory": "NFMIRT500_0_3Mix_non/5",
+      "case_id": "NFMIRT500_0_3Mix_non/5",
+      "files": {
+        "y.csv": {
+          "sha256": "a3ae69c96b099b8d0ef971302329f1a03a824163f7209b8a417c38009109ab00",
+          "bytes": 30762
+        },
+        "Q.csv": {
+          "sha256": "f3bc5ec9a33e64ecc13a50084fb25e7abf8a6ccceb843179234b08cb6d839ddb",
+          "bytes": 415
+        },
+        "train.csv": {
+          "sha256": "4fa52bd06f9687fe6cf8443bd1fc14c02dab25f482d3b48af257cfd5e730b687",
+          "bytes": 142289
+        },
+        "Qmatrix.csv": {
+          "sha256": "bd9b47cc478b5735e6e4fdaf9100d21aecb9b569e5e33cc4642e7c660ec187dd",
+          "bytes": 226
+        }
+      }
+    },
+    {
+      "condition": "NFMIRT500_0_3Mix_non",
+      "study": "study1",
+      "n": 500,
+      "j": 30,
+      "k": 3,
+      "correlation": 0,
+      "setting": "non",
+      "learning_rate": 0.0005,
+      "replicate": 6,
+      "seed": 6,
+      "directory": "NFMIRT500_0_3Mix_non/6",
+      "case_id": "NFMIRT500_0_3Mix_non/6",
+      "files": {
+        "y.csv": {
+          "sha256": "61934e47cf134405f3cedd1e4df31b062356ccfbe1d9711760fee36c81f5014c",
+          "bytes": 30762
+        },
+        "Q.csv": {
+          "sha256": "f3bc5ec9a33e64ecc13a50084fb25e7abf8a6ccceb843179234b08cb6d839ddb",
+          "bytes": 415
+        },
+        "train.csv": {
+          "sha256": "58799f21a8a68d4053a97ae2d3b878df15077b00cd89ef2b739d5ec4cdff17d2",
+          "bytes": 142289
+        },
+        "Qmatrix.csv": {
+          "sha256": "bd9b47cc478b5735e6e4fdaf9100d21aecb9b569e5e33cc4642e7c660ec187dd",
+          "bytes": 226
+        }
+      }
+    },
+    {
+      "condition": "NFMIRT500_0_3Mix_non",
+      "study": "study1",
+      "n": 500,
+      "j": 30,
+      "k": 3,
+      "correlation": 0,
+      "setting": "non",
+      "learning_rate": 0.0005,
+      "replicate": 7,
+      "seed": 7,
+      "directory": "NFMIRT500_0_3Mix_non/7",
+      "case_id": "NFMIRT500_0_3Mix_non/7",
+      "files": {
+        "y.csv": {
+          "sha256": "7cda844596427370cf810a23ce603aa6892fec209856cfad8acbae85e2d14063",
+          "bytes": 30762
+        },
+        "Q.csv": {
+          "sha256": "f3bc5ec9a33e64ecc13a50084fb25e7abf8a6ccceb843179234b08cb6d839ddb",
+          "bytes": 415
+        },
+        "train.csv": {
+          "sha256": "0eb771eedcbaec5deb93e298aab303b6846bc4be7f799cddafa6093019373b3d",
+          "bytes": 142289
+        },
+        "Qmatrix.csv": {
+          "sha256": "bd9b47cc478b5735e6e4fdaf9100d21aecb9b569e5e33cc4642e7c660ec187dd",
+          "bytes": 226
+        }
+      }
+    },
+    {
+      "condition": "NFMIRT500_0_3Mix_non",
+      "study": "study1",
+      "n": 500,
+      "j": 30,
+      "k": 3,
+      "correlation": 0,
+      "setting": "non",
+      "learning_rate": 0.0005,
+      "replicate": 8,
+      "seed": 8,
+      "directory": "NFMIRT500_0_3Mix_non/8",
+      "case_id": "NFMIRT500_0_3Mix_non/8",
+      "files": {
+        "y.csv": {
+          "sha256": "3d92f7475083b33ebec6a800a8a33395d058e9eac2ae700cf1051aa206a0bf57",
+          "bytes": 30762
+        },
+        "Q.csv": {
+          "sha256": "f3bc5ec9a33e64ecc13a50084fb25e7abf8a6ccceb843179234b08cb6d839ddb",
+          "bytes": 415
+        },
+        "train.csv": {
+          "sha256": "b31efcadbfb124ad38e9eb19a9b0231784bbc36bbc5df83fd40fc3ec6f2175c6",
+          "bytes": 142289
+        },
+        "Qmatrix.csv": {
+          "sha256": "bd9b47cc478b5735e6e4fdaf9100d21aecb9b569e5e33cc4642e7c660ec187dd",
+          "bytes": 226
+        }
+      }
+    },
+    {
+      "condition": "NFMIRT500_0_3Mix_non",
+      "study": "study1",
+      "n": 500,
+      "j": 30,
+      "k": 3,
+      "correlation": 0,
+      "setting": "non",
+      "learning_rate": 0.0005,
+      "replicate": 9,
+      "seed": 9,
+      "directory": "NFMIRT500_0_3Mix_non/9",
+      "case_id": "NFMIRT500_0_3Mix_non/9",
+      "files": {
+        "y.csv": {
+          "sha256": "12daa10f953da297c535121ec4d095a9f4ddf498995548c5e81e116478410dc0",
+          "bytes": 30762
+        },
+        "Q.csv": {
+          "sha256": "f3bc5ec9a33e64ecc13a50084fb25e7abf8a6ccceb843179234b08cb6d839ddb",
+          "bytes": 415
+        },
+        "train.csv": {
+          "sha256": "7cf0b978e34354a8306932ccd91e2dd3082adbb1e215a27fff688ca24aa74b1b",
+          "bytes": 142289
+        },
+        "Qmatrix.csv": {
+          "sha256": "bd9b47cc478b5735e6e4fdaf9100d21aecb9b569e5e33cc4642e7c660ec187dd",
+          "bytes": 226
+        }
+      }
+    },
+    {
+      "condition": "NFMIRT500_0_3Mix_non",
+      "study": "study1",
+      "n": 500,
+      "j": 30,
+      "k": 3,
+      "correlation": 0,
+      "setting": "non",
+      "learning_rate": 0.0005,
+      "replicate": 10,
+      "seed": 10,
+      "directory": "NFMIRT500_0_3Mix_non/10",
+      "case_id": "NFMIRT500_0_3Mix_non/10",
+      "files": {
+        "y.csv": {
+          "sha256": "656ff407acc3ac1250dbaa613f619d1ca384f54c3222b6dcd65127eace5f2817",
+          "bytes": 30762
+        },
+        "Q.csv": {
+          "sha256": "f3bc5ec9a33e64ecc13a50084fb25e7abf8a6ccceb843179234b08cb6d839ddb",
+          "bytes": 415
+        },
+        "train.csv": {
+          "sha256": "e54b5c923d6ff0b89ca923b799cc07cbe38d4dfaa9114bb8e5ab6cbbd05e3e94",
+          "bytes": 142289
+        },
+        "Qmatrix.csv": {
+          "sha256": "bd9b47cc478b5735e6e4fdaf9100d21aecb9b569e5e33cc4642e7c660ec187dd",
+          "bytes": 226
+        }
+      }
+    }
+  ]
+}
