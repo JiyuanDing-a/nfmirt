@@ -19,6 +19,9 @@ from nfmirt.runtime import sha256, write_json
 
 class CrossValidationTests(unittest.TestCase):
     def setUp(self):
+        environment = patch.object(cv, "environment", return_value={})
+        environment.start()
+        self.addCleanup(environment.stop)
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.output = Path(self.temporary.name) / "run"

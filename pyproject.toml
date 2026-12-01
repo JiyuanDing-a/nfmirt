@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nfmirt-study"
-version = "1.2.0"
+version = "1.2.1"
 description = "Implementation of two NFMIRT simulation studies and the ECPE analysis"
 readme = "README.md"
 requires-python = ">=3.10,<3.13"

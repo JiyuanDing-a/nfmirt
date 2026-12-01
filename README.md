@@ -1,4 +1,4 @@
-# NFMIRT 1.2.0
+# NFMIRT 1.2.1
 
 R and Python scripts for Simulation Study 1, Simulation Study 2, and the ECPE
 analysis. The five estimation methods are EM, QMCEM, JML, VAE, and NFMIRT.
