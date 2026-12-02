@@ -1,11 +1,14 @@
 """Generate and fit the five-fold ECPE response-level analysis."""
 
 import argparse
+import ast
 import json
 import os
+import secrets
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pandas as pd
@@ -13,7 +16,7 @@ import pandas as pd
 from .data import PreparedData
 from .metrics import prediction_metrics
 from .runtime import METHODS, ROOT, environment, fresh_output, sha256, write_csv, write_json
-from .settings import CROSS_VALIDATION
+from .settings import CROSS_VALIDATION, STUDIES
 
 FOLDS = tuple(range(1, CROSS_VALIDATION["folds"] + 1))
 
@@ -52,20 +55,135 @@ def check_run(output: Path):
             raise ValueError("ECPE inputs have changed")
 
 
-def _architecture_directory(output: Path) -> Path:
-    """Reuse a stage directory only when it has the same held-out responses."""
-    stage = output / "architecture_selection"
-    stage.mkdir(exist_ok=True)
-    assignments = stage / "ecpe_cv_assignments.csv"
-    original = output / assignments.name
-    if assignments.exists():
-        if sha256(assignments) != sha256(original):
-            raise ValueError("Architecture-selection fold assignments have changed")
-    elif any(stage.iterdir()):
-        raise ValueError("Cannot reuse architecture results without fold assignments")
-    else:
-        shutil.copyfile(original, assignments)
-    return stage
+def _fixed_nfmirt_run(output: Path, previous: dict) -> dict:
+    """Persist data-independent fold seeds and the predefined training settings."""
+    settings = STUDIES["training"]
+    configuration = {name: settings[name] for name in
+                     ("batch_size", "weight_decay", "embedding_l2", "theta_mean_penalty", "threads")}
+    configuration.update(epochs=settings["max_epochs"], learning_rate=0.005, theta_scale=4)
+    specification = {
+        "protocol": "fixed_configuration_single_model",
+        "configuration": configuration,
+        "assignment_sha256": sha256(output / "ecpe_cv_assignments.csv"),
+        "source_checksums": {name: sha256(Path(__file__).with_name(name))
+                             for name in ("cross_validation.py", "model.py")},
+    }
+    path = output / "fixed_NFMIRT_run.json"
+    if path.exists():
+        record = json.loads(path.read_text())
+        if any(record.get(key) != value for key, value in specification.items()):
+            raise ValueError("Fixed NFMIRT settings or inputs changed; prepare a new CV run")
+        seeds = record.get("seeds", {})
+        if (set(seeds) != {str(fold) for fold in FOLDS}
+                or any(type(seed) is not int or not 0 <= seed < 2**32 for seed in seeds.values())
+                or len(set(seeds.values())) != len(FOLDS)):
+            raise ValueError("Invalid recorded NFMIRT fold seeds")
+        return record
+    if previous or any(output.glob("predictions_NFMIRT_fold*.csv")):
+        raise ValueError("Existing NFMIRT results use another protocol; prepare a new CV run")
+    seeds = {}
+    for fold in FOLDS:
+        seed = secrets.randbits(32)
+        while seed in seeds.values():
+            seed = secrets.randbits(32)
+        seeds[str(fold)] = seed
+    record = {**specification, "seeds": seeds}
+    write_json(path, record)
+    return record
+
+
+def _fit_fixed_nfmirt_fold(output: Path, assignments: pd.DataFrame, fold: int, run: dict):
+    """Fit one model for a fixed epoch count without validation-based choices."""
+    import numpy as np
+    import torch
+    from torch.utils.data import DataLoader, TensorDataset
+    from .model import NFMIRT
+
+    configuration = run["configuration"]
+    seed = run["seeds"][str(fold)]
+    prediction_path = output / f"predictions_NFMIRT_fold{fold}.csv"
+    record_path = output / f"fit_fixed_NFMIRT_fold{fold}.json"
+    if record_path.exists():
+        record = json.loads(record_path.read_text())
+        if (record.get("seed") != seed or record.get("configuration") != configuration
+                or not prediction_path.exists()
+                or record.get("prediction_sha256") != sha256(prediction_path)):
+            raise ValueError("Completed fixed NFMIRT fit changed")
+        _prediction_frame(prediction_path, assignments, fold)
+        return
+
+    train = assignments.loc[assignments.fold != fold].copy()
+    test = assignments.loc[assignments.fold == fold].copy()
+    if (not set(test.user_id).issubset(set(train.user_id))
+            or not set(test.item_id).issubset(set(train.item_id))):
+        raise ValueError("A held-out person or item has no training responses")
+    q = pd.read_csv(output / "data/Q.csv")
+    mapping = {int(row.item_id): sorted(set(ast.literal_eval(row.knowledge_code)))
+               for row in q.itertuples(index=False)}
+    dimensions = STUDIES["ecpe"]["dimensions"]
+    persons, items = int(assignments.user_id.max()), int(assignments.item_id.max())
+    if (set(mapping) != set(range(1, items + 1))
+            or any(not codes or min(codes) < 1 or max(codes) > dimensions for codes in mapping.values())):
+        raise ValueError("Invalid ECPE Q mapping")
+
+    def loader(frame):
+        knowledge = torch.zeros((len(frame), dimensions))
+        for index, item in enumerate(frame.item_id.to_numpy()):
+            knowledge[index][np.asarray(mapping[int(item)]) - 1] = 1.0
+        dataset = TensorDataset(
+            torch.tensor(frame.user_id.to_numpy(), dtype=torch.int64) - 1,
+            torch.tensor(frame.item_id.to_numpy(), dtype=torch.int64) - 1,
+            knowledge, torch.tensor(frame.score.to_numpy(), dtype=torch.float32),
+        )
+        return DataLoader(dataset, batch_size=configuration["batch_size"], shuffle=False)
+
+    torch.set_num_threads(configuration["threads"])
+    torch.manual_seed(seed)
+    model = NFMIRT(dimensions, items, persons)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=configuration["learning_rate"],
+                                  weight_decay=configuration["weight_decay"])
+    loss_function = torch.nn.BCELoss()
+    train_loader = loader(train)
+    trace = []
+    started = time.perf_counter()
+    model.train()
+    for epoch in range(1, configuration["epochs"] + 1):
+        losses = []
+        for user, item, knowledge, observed in train_loader:
+            loss = loss_function(model(user, item, knowledge), observed)
+            loss = loss + configuration["embedding_l2"] * (
+                model.a.weight.pow(2).mean() + model.b.weight.pow(2).mean())
+            loss = loss + configuration["theta_mean_penalty"] * model.theta_mean(user).pow(2)
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+            losses.append(loss.item())
+        trace.append({"epoch": epoch, "train_loss": float(np.mean(losses)),
+                      "learning_rate": configuration["learning_rate"]})
+        if epoch == 1 or epoch % 10 == 0:
+            print(f"NFMIRT fold {fold}: fixed epoch {epoch}/{configuration['epochs']}, "
+                  f"training loss={trace[-1]['train_loss']:.8f}", flush=True)
+    seconds = time.perf_counter() - started
+    model.eval()
+    probabilities = []
+    with torch.no_grad():
+        for user, item, knowledge, _ in loader(test):
+            probabilities.extend(model(user, item, knowledge).tolist())
+    frame = test[["user_id", "item_id", "score"]].rename(columns={"score": "observed"})
+    frame.insert(0, "Fold", fold)
+    frame.insert(1, "Method", "NFMIRT")
+    frame["probability"] = probabilities
+    write_csv(output / f"training_fixed_NFMIRT_fold{fold}.csv", pd.DataFrame(trace), index=False)
+    write_csv(prediction_path, frame, index=False)
+    _prediction_frame(prediction_path, assignments, fold)
+    write_json(record_path, {
+        "method": "NFMIRT", "fold": fold, "seed": seed, "configuration": configuration,
+        "protocol": run["protocol"], "epochs": configuration["epochs"],
+        "train_responses": len(train), "test_responses": len(test), "seconds": seconds,
+        "hyperparameter_search": False, "ensemble": False,
+        "early_stopping": False, "learning_rate_schedule": False,
+        "prediction_sha256": sha256(prediction_path), "software": environment(),
+    })
 
 
 def _prediction_frame(path: Path, assignments: pd.DataFrame, fold: int) -> pd.DataFrame:
@@ -102,36 +220,9 @@ def fit(output: Path, method: str, folds: list[int], rscript: str, vae_python: P
             raise ValueError("Completed cross-validation predictions have changed")
 
     if method == "NFMIRT":
-        stage_one = _architecture_directory(output)
-        pending = []
+        run = _fixed_nfmirt_run(output, previous)
         for fold in folds:
-            destination = output / f"predictions_NFMIRT_fold{fold}.csv"
-            if not destination.exists():
-                pending.append(fold)
-                continue
-            existing = _prediction_frame(destination, assignments, fold)
-            ensemble = _prediction_frame(
-                output / f"predictions_regularized_ensemble_NFMIRT_fold{fold}.csv",
-                assignments, fold,
-            )
-            ensemble["Method"] = "NFMIRT"
-            if not existing.equals(ensemble):
-                raise ValueError("Completed NFMIRT predictions differ from the ensemble")
-        if pending:
-            fold_argument = ",".join(map(str, pending))
-            stages = (("tune_architecture.py", stage_one), ("tune_regularization.py", output))
-            for script, destination in stages:
-                subprocess.run(
-                    [sys.executable, "-B", str(ROOT / "scripts/ecpe" / script),
-                     "--data-dir", str(output / "data"), "--output-dir", str(destination),
-                     "--folds", fold_argument],
-                    check=True,
-                )
-            for fold in pending:
-                path = output / f"predictions_regularized_ensemble_NFMIRT_fold{fold}.csv"
-                frame = _prediction_frame(path, assignments, fold)
-                frame["Method"] = "NFMIRT"
-                write_csv(output / f"predictions_NFMIRT_fold{fold}.csv", frame, index=False)
+            _fit_fixed_nfmirt_fold(output, assignments, fold, run)
     else:
         if any((output / f"predictions_{label}_fold{fold}.csv").exists() for fold in folds):
             raise FileExistsError("Selected method/fold estimates already exist")
@@ -154,10 +245,14 @@ def fit(output: Path, method: str, folds: list[int], rscript: str, vae_python: P
         path = output / f"predictions_{label}_fold{fold}.csv"
         _prediction_frame(path, assignments, fold)
         checksums[str(fold)] = sha256(path)
-    write_json(execution_path, {
+    record = {
         "method": method, "folds": completed, "prediction_checksums": checksums,
-        "software": environment(), "hyperparameters_selected_in_this_run": method == "NFMIRT",
-    })
+        "software": environment(), "hyperparameters_selected_in_this_run": False,
+    }
+    if method == "NFMIRT":
+        record.update(protocol=run["protocol"], configuration=run["configuration"],
+                      seeds={str(fold): run["seeds"][str(fold)] for fold in completed}, ensemble=False)
+    write_json(execution_path, record)
 
 
 def summarize(run: Path, output: Path, methods: list[str], diagnostic: bool):
