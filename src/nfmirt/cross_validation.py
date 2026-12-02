@@ -57,10 +57,7 @@ def check_run(output: Path):
 
 def _fixed_nfmirt_run(output: Path, previous: dict) -> dict:
     """Persist data-independent fold seeds and the predefined training settings."""
-    settings = STUDIES["training"]
-    configuration = {name: settings[name] for name in
-                     ("batch_size", "weight_decay", "embedding_l2", "theta_mean_penalty", "threads")}
-    configuration.update(epochs=settings["max_epochs"], learning_rate=0.005, theta_scale=4)
+    configuration = CROSS_VALIDATION["nfmirt"].copy()
     specification = {
         "protocol": "fixed_configuration_single_model",
         "configuration": configuration,
@@ -92,6 +89,27 @@ def _fixed_nfmirt_run(output: Path, previous: dict) -> dict:
     return record
 
 
+def _completed_fixed_nfmirt_fold(output: Path, assignments: pd.DataFrame, fold: int, run: dict) -> bool:
+    """Validate the provenance and integrity of a completed fixed-configuration fit."""
+    path = output / f"fit_fixed_NFMIRT_fold{fold}.json"
+    if not path.exists():
+        return False
+    record = json.loads(path.read_text())
+    prediction = output / f"predictions_NFMIRT_fold{fold}.csv"
+    expected = {
+        "method": "NFMIRT", "fold": fold, "seed": run["seeds"][str(fold)],
+        "configuration": run["configuration"], "protocol": run["protocol"],
+        "epochs": run["configuration"]["epochs"],
+    }
+    flags = ("hyperparameter_search", "ensemble", "early_stopping", "learning_rate_schedule")
+    if (any(record.get(key) != value for key, value in expected.items())
+            or any(record.get(key) is not False for key in flags)
+            or not prediction.exists() or record.get("prediction_sha256") != sha256(prediction)):
+        raise ValueError("Completed fixed NFMIRT fit changed")
+    _prediction_frame(prediction, assignments, fold)
+    return True
+
+
 def _fit_fixed_nfmirt_fold(output: Path, assignments: pd.DataFrame, fold: int, run: dict):
     """Fit one model for a fixed epoch count without validation-based choices."""
     import numpy as np
@@ -103,13 +121,7 @@ def _fit_fixed_nfmirt_fold(output: Path, assignments: pd.DataFrame, fold: int, r
     seed = run["seeds"][str(fold)]
     prediction_path = output / f"predictions_NFMIRT_fold{fold}.csv"
     record_path = output / f"fit_fixed_NFMIRT_fold{fold}.json"
-    if record_path.exists():
-        record = json.loads(record_path.read_text())
-        if (record.get("seed") != seed or record.get("configuration") != configuration
-                or not prediction_path.exists()
-                or record.get("prediction_sha256") != sha256(prediction_path)):
-            raise ValueError("Completed fixed NFMIRT fit changed")
-        _prediction_frame(prediction_path, assignments, fold)
+    if _completed_fixed_nfmirt_fold(output, assignments, fold, run):
         return
 
     train = assignments.loc[assignments.fold != fold].copy()
@@ -261,12 +273,18 @@ def summarize(run: Path, output: Path, methods: list[str], diagnostic: bool):
     rows = []
     for method in methods:
         label = "VAE-MIRT" if method == "VAE" else method
+        if method == "NFMIRT":
+            if not (run / "fixed_NFMIRT_run.json").exists():
+                raise ValueError("NFMIRT summaries require recorded fixed-configuration fits")
+            fixed_run = _fixed_nfmirt_run(run, {})
         for fold in FOLDS:
             path = run / f"predictions_{label}_fold{fold}.csv"
             if not path.exists():
                 if diagnostic:
                     continue
                 raise FileNotFoundError(path)
+            if method == "NFMIRT" and not _completed_fixed_nfmirt_fold(run, assignments, fold, fixed_run):
+                raise ValueError("NFMIRT predictions have no matching fixed-configuration fit record")
             frame = _prediction_frame(path, assignments, fold)
             rows.append({
                 "Method": method, "Fold": fold, "TestN": len(frame),

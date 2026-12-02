@@ -6,6 +6,8 @@ analysis. The five estimation methods are EM, QMCEM, JML, VAE, and NFMIRT.
 Both simulation studies use 50 replications per condition. Study 1 has 32
 conditions and Study 2 has three, for a total of 1,750 simulated datasets.
 ECPE analysis includes five-fold cross-validation and a GDINA item comparison.
+Each NFMIRT cross-validation fold uses one model with fixed training settings
+and an independently generated, recorded random seed.
 
 ## Project structure
 
@@ -17,7 +19,6 @@ R/                      Data generation, comparison methods, summaries, and plot
 R/cv/                   ECPE fold preparation and comparison-method fitting
 src/nfmirt/             NFMIRT fitting, metrics, and workflow utilities
 scripts/                R and Python command-line entry points
-scripts/ecpe/           ECPE hyperparameter-selection scripts
 environment/            Dependency versions and environment checks
 docs/                   Execution guide and data formats
 tests/                  Source, input, and workflow tests

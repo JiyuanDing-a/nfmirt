@@ -84,9 +84,17 @@ python -B scripts/cross_validate.py fit --method VAE --rscript /path/to/Rscript 
 python -B scripts/cross_validate.py summarize --input ../nfmirt-runs/ecpe-cv --output ../nfmirt-runs/ecpe-cv-tables
 ```
 
-All methods use the prepared fold assignments. NFMIRT runs both selection
-scripts in `scripts/ecpe/`, followed by three-seed ensembling. The summary
-reports held-out prediction RMSE, ACC, and AUC.
+All methods use the prepared fold assignments. Each NFMIRT fold fits one model
+for 100 epochs with a constant learning rate of 0.005 and batch size 32.
+The fixed settings are in `config/studies.json` under `cross_validation.nfmirt`.
+No hyperparameter search, ensembling, early stopping, or learning-rate scheduling
+is used in cross-validation. Held-out responses are used only for evaluation.
+The summary reports held-out prediction RMSE, ACC, and AUC.
+
+Training seeds are generated independently of the responses and saved for all
+five folds in `fixed_NFMIRT_run.json` before fitting. Reusing a prepared run
+reuses its recorded seeds; a new prepared run draws new seeds. The fold split
+uses the fixed `cross_validation.split_seed`.
 
 Select folds with `--folds`, for example:
 
@@ -100,6 +108,7 @@ interrupted NFMIRT fit, repeat its command in the same prepared directory.
 Keep inputs, configuration, source, and environment fixed within a run, and use
 one writer per directory. Run JML folds 1-5 together and in order.
 Use `--diagnostic` when summarizing a subset of completed method/fold results.
+NFMIRT summaries require the matching fixed-configuration fit records.
 
 ## 7. Check inputs and software
 

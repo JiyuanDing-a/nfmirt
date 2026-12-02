@@ -76,9 +76,16 @@ class StudyTests(unittest.TestCase):
         self.assertEqual(CROSS_VALIDATION, {
             "folds": 5,
             "split_seed": 20260813,
-            "network_seed_base": 20260815,
-            "ensemble_seed_offsets": [0, 1000, 2000],
-            "inner_validation_fraction": 0.1,
+            "nfmirt": {
+                "epochs": 100,
+                "batch_size": 32,
+                "learning_rate": 0.005,
+                "weight_decay": 0.001,
+                "embedding_l2": 0.0005,
+                "theta_mean_penalty": 0.005,
+                "theta_scale": 4,
+                "threads": 1,
+            },
         })
 
     def test_ecpe_raw_integrity(self):
